@@ -254,7 +254,6 @@ export default function CompanyTable({
                       aria-sort={aria(column.key)} title={column.title}>
                       <button type="button" onClick={() => sortBy(column.key)}>
                         {column.label}
-                        {column.key === sort.key ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
                       </button>
                     </th>
                   ))}
