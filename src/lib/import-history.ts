@@ -3,7 +3,7 @@ import type { Sponsorship } from "./types";
 
 export interface HistorySourceRow { row: number; name: string; amount: number | null; entityKind?: "organization" | "person_or_family" | "event_note" }
 export interface ImportReview { row: number; name: string; year: number | null; amountUsd: number | null; disposition: string }
-const ALIASES: Record<string, string> = { uta: "United Talent Agency", "pretty litter": "PrettyLitter", "sun trust bank": "SunTrust Bank" };
+const ALIASES: Record<string, string> = { uta: "United Talent Agency", "pretty litter": "PrettyLitter", "paramount": "Paramount Pictures", "sun trust bank": "Truist", "suntrust bank": "Truist", "suntrust": "Truist" };
 
 /** Preserve year headings, source rows and distinct entities; never infer a foundation from a person's gift. */
 export function importHistory(rows: HistorySourceRow[], sourceUrl: string, asOfYear: number) {
@@ -23,8 +23,8 @@ export function importHistory(rows: HistorySourceRow[], sourceUrl: string, asOfY
     const company = ALIASES[name.toLowerCase()] ?? name;
     sponsorships.push({ id: `gala-${year}-row-${row.row}`, company, originalName: name, year: year!, amountUsd: row.amount!,
       event: "Thirst Project gala", relationship: "Gala sponsorship", sourceUrl: `${sourceUrl}#range=A${row.row}:B${row.row}`, sourceRow: row.row });
-    review.push({ row: row.row, name, year, amountUsd: row.amount, disposition: /^(paramount|hjth llc|the good store)$/i.test(name)
+    review.push({ row: row.row, name, year, amountUsd: row.amount, disposition: /^(hjth llc|the good store)$/i.test(name)
       ? "Imported separately; legal entity identity needs review" : "Imported organization sponsorship" });
   }
-  return { sponsorships, review, companies: [...new Set(sponsorships.map((s) => s.company))].map((name) => ({ name, slug: slugify(name) })) };
+  return { sponsorships, review, companies: [...new Set(sponsorships.map((s) => s.company))].map((name) => ({ name, slug: name === "Truist" ? "suntrust-bank" : slugify(name) })) };
 }

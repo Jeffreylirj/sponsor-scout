@@ -957,7 +957,9 @@
     "slug": "paramount-pictures",
     "industry": "entertainment",
     "domain": "paramountpictures.com",
-    "aliases": [],
+    "aliases": [
+      "Paramount"
+    ],
     "hqState": "",
     "entityType": "company",
     "foundation": {
@@ -1080,37 +1082,6 @@
     "name": "HJTH LLC",
     "slug": "hjth",
     "industry": "other",
-    "domain": "",
-    "aliases": [],
-    "hqState": "",
-    "entityType": "company",
-    "foundation": {
-      "status": "unverified",
-      "ein": null,
-      "name": null
-    },
-    "research": {
-      "waterFocus": "unknown",
-      "focusAreas": [],
-      "applicationProcess": "unknown",
-      "annualGivingUsd": null,
-      "sizeBand": "unknown",
-      "warmIntro": false,
-      "sourceUrl": "",
-      "notes": "",
-      "updatedAt": null,
-      "laPresence": "unknown",
-      "laCity": "",
-      "laCounty": "",
-      "laSourceUrl": "",
-      "laVerifiedAt": "",
-      "laEvidence": ""
-    }
-  },
-  {
-    "name": "Paramount",
-    "slug": "paramount",
-    "industry": "entertainment",
     "domain": "",
     "aliases": [],
     "hqState": "",
@@ -1389,12 +1360,14 @@
     }
   },
   {
-    "name": "SunTrust Bank",
+    "name": "Truist",
     "slug": "suntrust-bank",
     "industry": "financial",
     "domain": "",
     "aliases": [
-      "Sun Trust Bank"
+      "SunTrust Bank",
+      "Sun Trust Bank",
+      "SunTrust"
     ],
     "hqState": "",
     "entityType": "company",

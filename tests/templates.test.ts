@@ -17,12 +17,18 @@ const custom = {
   body: "Hi {{first}},\n\n{{hook}}\n\nThank you,\n{{sender}}",
 };
 describe("personal email templates", () => {
+  it("offers entertainment and small-business outreach to every visitor", () => {
+    expect(templateFor("entertainment").id).toBe("entertainment");
+    expect(TEMPLATES.find((template) => template.id === "small_business")?.label).toBe("Small businesses");
+    expect(templateFor("retail").id).toBe("general");
+    for (const template of TEMPLATES) expect(validateTemplate(template)).toEqual(template);
+  });
   it("overrides a starter only in the personal library and retains new templates", () => {
     const original = TEMPLATES[0].subject;
     const edited = { ...TEMPLATES[0], subject: "Personal subject" };
     const newTemplate = validateTemplate(custom);
     const library = mergeTemplates([edited, newTemplate]);
-    expect(library).toHaveLength(5);
+    expect(library).toHaveLength(TEMPLATES.length + 1);
     expect(templateFor("beverage_cpg", library).subject).toBe(
       "Personal subject",
     );

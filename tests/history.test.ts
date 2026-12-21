@@ -11,10 +11,15 @@ const company: Company = { slug: "acme", name: "Acme", industry: "other", domain
 const score = (c: Company) => scoreCompany({ company: c, filing: null, peers: [], industryPeerCompanies: 0, config: config as ScoringConfig, asOfYear: 2026 });
 
 describe("historical sponsorship import", () => {
-  it("normalizes whitespace and verified UTA aliases without merging ambiguous Paramount identities", () => {
+  it("normalizes whitespace and approved sponsor aliases", () => {
     const imported = importHistory([{row: 1, name: "2026", amount: null}, {row: 2, name: "UTA ", amount: 5000}, {row: 3, name: "United Talent Agency", amount: 2500}, {row: 4, name: "Paramount", amount: 10000}, {row: 5, name: "Paramount Pictures", amount: 10000}], source, 2026);
-    expect(imported.companies.map((c) => c.name)).toEqual(["United Talent Agency", "Paramount", "Paramount Pictures"]);
+    expect(imported.companies.map((c) => c.name)).toEqual(["United Talent Agency", "Paramount Pictures"]);
     expect(imported.sponsorships.reduce((n, s) => n + s.amountUsd, 0)).toBe(27500);
+  });
+  it("retains the historical SunTrust name while mapping the company to Truist", () => {
+    const imported = importHistory([{row: 1, name: "2018", amount: null}, {row: 2, name: "Sun Trust Bank", amount: 2500}], source, 2026);
+    expect(imported.companies).toEqual([{name: "Truist", slug: "suntrust-bank"}]);
+    expect(imported.sponsorships[0]).toMatchObject({company: "Truist", originalName: "Sun Trust Bank", amountUsd: 2500});
   });
   it("retains personal gifts and event notes for review without creating corporate profiles", () => {
     const imported = importHistory([{row: 1, name: "2025", amount: null}, {row: 2, name: "Alex Example", amount: 1234, entityKind: "person_or_family"}, {row: 3, name: "NO GALA", amount: null}], source, 2026);

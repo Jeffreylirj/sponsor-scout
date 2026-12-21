@@ -72,9 +72,45 @@ Thank you,
 {{sender}}`,
   },
   {
+    id: "entertainment",
+    label: "Entertainment companies",
+    industries: ["entertainment"],
+    subject: "Entertainment partnership opportunity with Thirst Project",
+    body: `Hi {{first}},
+
+I’m reaching out on behalf of Thirst Project, a nonprofit mobilizing young people to expand access to safe, clean drinking water around the world.
+
+{{hook}}
+
+We would love to explore a partnership with {{company}} that connects your audience with the clean-water cause, such as a financial contribution, event sponsorship, or an awareness campaign. We can discuss appropriate recognition and engagement opportunities based on your goals.
+
+Would you be open to a brief call, or could you point me toward your community impact or brand partnerships team? More information is available at https://www.thirstproject.org/.
+
+Thank you,
+{{sender}}`,
+  },
+  {
+    id: "small_business",
+    label: "Small businesses",
+    industries: [],
+    subject: "Community partnership with Thirst Project",
+    body: `Hi {{first}},
+
+I’m reaching out on behalf of Thirst Project, a nonprofit helping communities gain access to safe, clean drinking water through youth-led fundraising and water projects.
+
+{{hook}}
+
+We would love to explore a way for {{company}} to participate that works for your business. A modest financial contribution, a checkout round-up, or a community fundraising event could help support clean-water initiatives while engaging your customers and team.
+
+Would you be open to discussing what might be feasible? We’d be happy to share more about our work and any recognition opportunities. You can learn more at https://www.thirstproject.org/.
+
+Thank you,
+{{sender}}`,
+  },
+  {
     id: "general",
     label: "General",
-    industries: ["water_industrial", "financial", "retail", "entertainment", "other"],
+    industries: ["water_industrial", "financial", "retail", "other"],
     subject: "Introducing Thirst Project to {{company}}",
     body: `Hi {{first}},
 
