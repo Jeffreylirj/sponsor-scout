@@ -91,14 +91,36 @@ describe("a company nobody has researched", () => {
     expect(result.factors.mission_alignment.hasData).toBe(false);
   });
 
-  it("lands in Tier C, which reads as needs research, not low priority", () => {
-    expect(result.tier).toBe("C");
-  });
-
-  it("is marked provisional with low confidence", () => {
+  it("has no overall score or tier until fit evidence is available", () => {
+    expect(result.category).toBe("unscored");
+    expect(result.overall).toBeNull();
+    expect(result.tier).toBeNull();
     expect(result.factors.confidence.score).toBe(0);
     expect(result.confidenceLabel).toBe("Low");
+    expect(result.provisional).toBe(false);
+  });
+
+  it("does not qualify a company based on its industry, domain, search outcome, or other industry donors", () => {
+    const result = scoreCompany(inputs({
+      company: company({ industry: "beverage_cpg", domain: "example.org", foundation: { status: "none_found", ein: null, name: null } }),
+      industryPeerCompanies: 3,
+    }));
+    expect(result.category).toBe("unscored");
+    expect(result.overall).toBeNull();
+    expect(result.factors.confidence.score).toBe(15);
+  });
+
+  it("starts ranking once recorded fit evidence is available and retains provisional scoring", () => {
+    const result = scoreCompany(inputs({ company: company({ research: { ...EMPTY_RESEARCH, waterFocus: "no" } }) }));
+    expect(result.category).toBe("ranked");
+    expect(result.overall).not.toBeNull();
+    expect(result.tier).not.toBeNull();
     expect(result.provisional).toBe(true);
+  });
+  it("keeps an ethics conflict visible even with no score", () => {
+    const result = scoreCompany(inputs({ company: company({ research: { ...EMPTY_RESEARCH, ethicsCheck: "conflict" } }) }));
+    expect(result.category).toBe("unscored");
+    expect(result.ethics.check).toBe("conflict");
   });
 });
 

@@ -24,7 +24,7 @@ export default function WorkspaceProvider({ initial, versions, defaults, error, 
       await flushShared(); if (hasUnsavedChanges()) { setRefreshMessage("Finish saving pending changes before updating scores."); return; }
       const response = await fetch("/api/workspace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "refreshScores" }), signal: AbortSignal.timeout(60000) });
       const result = await response.json();
-      setRefreshMessage(response.ok ? `Scores updated for ${result.count} companies. Reload to pull the latest Sheet edits.` : result.error ?? "Score refresh failed.");
+      setRefreshMessage(response.ok ? `Rankings and categories updated for ${result.count} companies. Reload to pull the latest Sheet edits.` : result.error ?? "Score refresh failed.");
     } catch { setRefreshMessage("The score update was not confirmed. Check your connection and retry."); }
     finally { setRefreshing(false); }
   }

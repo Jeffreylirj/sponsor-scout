@@ -248,7 +248,7 @@ export default function TrackerClient({ sheetConnected }: { sheetConnected: bool
                   <th>Searched</th>
                   <th>Matched</th>
                   <th className="num">Score</th>
-                  <th>Tier</th>
+                  <th>Tier / list</th>
                   <th>Confidence</th>
                 </tr>
               </thead>
@@ -258,7 +258,7 @@ export default function TrackerClient({ sheetConnected }: { sheetConnected: bool
                     <td>{formatDate(row.date)}</td>
                     <td>{row.query}</td>
                     <td>{row.result}</td>
-                    <td className="num">{row.score}</td>
+                    <td className="num">{row.score ?? "—"}</td>
                     <td>{row.tier}</td>
                     <td>{row.confidence}</td>
                   </tr>

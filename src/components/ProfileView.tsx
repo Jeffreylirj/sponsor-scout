@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { formatEin, formatUsd, formatUsdExact } from "@/lib/format";
 import { useStore, isReadOnlyWorkspace } from "@/lib/store";
 import type { Company, Filing, PeerRow, ScoringConfig } from "@/lib/types";
-import { FACTOR_LABELS, FACTOR_ORDER, INDUSTRY_LABELS } from "@/lib/types";
+import { FACTOR_LABELS, FACTOR_ORDER, INDUSTRY_LABELS, SCORE_CATEGORY_LABELS } from "@/lib/types";
 import Contacts from "./Contacts";
 import Giving from "./Giving";
 import Outreach from "./Outreach";
@@ -41,14 +41,17 @@ export default function ProfileView({
   const config = useConfig(defaultConfig);
   const [prospects, setProspects] = useStore("prospects");
   const { result, peers, industryPeers } = useMemo(
-    () => score(company, filing, peersTable, config),
-    [company, filing, peersTable, config],
+    () => score(company, filing, peersTable, config, alreadyPartner),
+    [company, filing, peersTable, config, alreadyPartner],
   );
 
   const totalWeight = FACTOR_ORDER.reduce((t, k) => t + Math.max(0, config.weights[k]), 0) || 1;
   const saved = prospects.some((p) => p.company.slug === company.slug);
   const place = company.hqState || filing?.state || "";
   const history = sponsorshipHistory(company, new Date().getFullYear());
+  const renewalDetail = history.length > 0
+    ? `Last recorded gala sponsorship: ${formatUsdExact(history[0].amountUsd)} (${history[0].year}).`
+    : "Manage through the existing relationship.";
   const laUnresearched = (company.research.laPresence ?? "unknown") === "unknown";
   const record = usePublicRecord(company.name, company.domain, laUnresearched);
   const ethicsCheck = result.ethics.check;
@@ -106,21 +109,29 @@ export default function ProfileView({
         </div>
 
         <div className="scorecard">
-          <div className="scorecard-top">
-            <span className="scorecard-value">{result.overall}</span>
-            <div className="scorecard-detail">
-              <span className="scorecard-tier">
-                <TierMark tier={result.tier} large />
-                {result.provisional ? "Needs research" : TIER_MEANING[result.tier]}
-              </span>
-              <span className="scorecard-line">Score out of 100</span>
-              <span className="scorecard-line">
-                Confidence{" "}
-                <ConfidenceText label={result.confidenceLabel} score={result.factors.confidence.score} />
-              </span>
+          {result.category === "ranked" ? <>
+            <div className="scorecard-top">
+              <span className="scorecard-value">{result.overall}</span>
+              <div className="scorecard-detail">
+                <span className="scorecard-tier">
+                  <TierMark tier={result.tier} large />
+                  {result.provisional ? "Needs research" : TIER_MEANING[result.tier]}
+                </span>
+                <span className="scorecard-line">Score out of 100</span>
+                <span className="scorecard-line">
+                  Confidence{" "}
+                  <ConfidenceText label={result.confidenceLabel} score={result.factors.confidence.score} />
+                </span>
+              </div>
             </div>
-          </div>
-          <ScoreScale score={result.overall} tier={result.tier} tiers={config.tiers} />
+            <ScoreScale score={result.overall} tier={result.tier} tiers={config.tiers} />
+          </> : <div className="scorecard-detail">
+            <span className="scorecard-status">{SCORE_CATEGORY_LABELS[result.category]}</span>
+            <span className="scorecard-line">{result.category === "renewal"
+              ? renewalDetail
+              : "No direct fit evidence is recorded yet."}</span>
+            <span className="scorecard-line">Confidence <ConfidenceText label={result.confidenceLabel} score={result.factors.confidence.score} /></span>
+          </div>}
         </div>
       </header>
 
@@ -130,7 +141,10 @@ export default function ProfileView({
           relationship first.
         </Notice>
       )}
-      {history.length > 0 && !alreadyPartner && <Notice><strong>Previous gala sponsor.</strong> Coordinate with Thirst Project&apos;s relationship owner before approaching this organization. Historical support does not establish an active partnership today.</Notice>}
+      {result.category === "renewal" && !alreadyPartner && <Notice><strong>Previous sponsor.</strong> Coordinate with Thirst Project&apos;s relationship owner before approaching this organization. Historical support does not establish an active partnership today.</Notice>}
+      {result.category === "unscored" && (
+        <Notice tone="warn"><strong>Not yet scored.</strong> Add research on giving priorities, nonprofit partnerships, capacity, or accessibility to start evaluating this company.</Notice>
+      )}
       {result.provisional && (
         <Notice tone="warn">
           <strong>Provisional score.</strong> There is not enough on file to rank this company with confidence. About ten
@@ -168,7 +182,7 @@ export default function ProfileView({
             <div className="table-wrap"><table className="data"><thead><tr><th>Year</th><th>Event</th><th>Relationship</th><th className="num">Amount</th><th>Source</th></tr></thead>
               <tbody>{history.map((s) => <tr key={s.id}><td>{s.year}</td><td>{s.event}</td><td>{s.relationship}</td><td className="num">{formatUsdExact(s.amountUsd)}</td><td><External href={s.sourceUrl}>Source row {s.sourceRow}</External></td></tr>)}</tbody></table></div>
           </section>}
-          <section aria-labelledby="why">
+          {result.category === "ranked" && <section aria-labelledby="why">
             <h2 id="why">Why this score</h2>
             <div className="factors">
               {FACTOR_ORDER.map((key) => {
@@ -208,7 +222,7 @@ export default function ProfileView({
               Each factor is capped at 100. The overall score is the weighted average. Rules and weights are on the{" "}
               <Link href="/method">Method</Link> page.
             </p>
-          </section>
+          </section>}
 
           <section aria-labelledby="giving">
             <h2 id="giving">Giving history</h2>
@@ -278,8 +292,9 @@ export default function ProfileView({
               company={company}
               filing={filing}
               peers={peers}
-              disabled={alreadyPartner || ethicsCheck === "conflict"}
-              disabledReason={alreadyPartner ? undefined : `Outreach drafts are off: ${ETHICS_LABELS.conflict.toLowerCase()}.`}
+              disabled={result.category === "renewal" || ethicsCheck === "conflict"}
+              disabledReason={ethicsCheck === "conflict" ? `Outreach drafts are off: ${ETHICS_LABELS.conflict.toLowerCase()}.`
+                : result.category === "renewal" ? "Coordinate renewal outreach with the relationship owner before contacting this organization." : undefined}
             />
           </section>
         </div>

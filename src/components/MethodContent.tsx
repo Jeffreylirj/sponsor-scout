@@ -10,10 +10,18 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
       <div className="page-head">
         <h1>How companies are scored</h1>
         <p className="lede">
-          Every score is the result of fixed rules applied to public filings, the Peers table and the team&apos;s own
-          research notes. Nothing is estimated by a model, and the same inputs always produce the same score.
+          Prospects are evaluated using fixed rules applied to public filings, the Peers table and the team&apos;s research notes. The same inputs always produce the same score.
         </p>
       </div>
+
+      <section>
+        <h2>Company lists</h2>
+        <ul>
+          <li><strong>Ranked prospects</strong> have at least one recorded fit factor and are assigned a score and tier. Low-confidence scores remain provisional.</li>
+          <li><strong>Renewals</strong> includes documented past gala sponsors and existing partners. Review their sponsorship history, contact and outreach status to plan renewal conversations.</li>
+          <li><strong>Not yet scored</strong> includes companies with no fit evidence for mission, peers, capacity or accessibility. They receive a score when qualifying research is recorded.</li>
+        </ul>
+      </section>
 
       <section>
         <h2>Weights and tiers</h2>
@@ -48,7 +56,6 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
           whole words, or when the recipient is a known water nonprofit. River and watershed conservation counts as a
           neighboring cause instead.
         </p>
-        <p className="footnote">Documented Thirst Project gala sponsorship in this or the prior two calendar years earns +20 for direct mission support; older sponsorship earns +10. This replaces the existing Thirst Project grant bonus when both are present, rather than counting both.</p>
 
         <h3>Peer signal</h3>
         <p>Has the company funded organizations like Thirst Project?</p>
@@ -84,8 +91,7 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
           ask, and scales down from there. A foundation that only writes seven-figure checks scores lower here than its
           total suggests. Without a filing, reported giving or company size is used.
         </p>
-        <p className="footnote">Without a filing or recent gala record, each giving program the company runs (corporate grants, event sponsorships, matching gifts, cause marketing, in-kind donations, employee volunteering) adds 5 points, up to 15.</p>
-        <p className="footnote">When recent Thirst Project gala sponsorships exist, the largest single sponsorship in this or the prior two calendar years takes priority: $25,000 or more scores 85; $10,000–$24,999 scores 70; $5,000–$9,999 scores 55; smaller amounts score 40. Several years are never summed into an annual budget. Older gifts do not establish current capacity.</p>
+        <p className="footnote">Without a filing, each giving program the company runs (corporate grants, event sponsorships, matching gifts, cause marketing, in-kind donations, employee volunteering) adds 5 points, up to 15.</p>
 
         <h3>Accessibility</h3>
         <p>How reachable is the decision maker?</p>
@@ -97,7 +103,6 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
             <tr><td>Invitation only, or the 990-PF says preselected organizations only</td><td className="num">+5</td></tr>
             <tr><td>A warm introduction is available</td><td className="num">+30</td></tr>
             <tr><td>Officers and directors are named in the filing</td><td className="num">+20</td></tr>
-            <tr><td>Prior Thirst Project gala sponsor: recent / older (replaces warm-intro bonus unless a warm intro is confirmed)</td><td className="num">+20 / +10</td></tr>
             <tr><td>Company email domain is known</td><td className="num">+5</td></tr>
             <tr><td>Sponsors events, which matches the gala ask</td><td className="num">+10</td></tr>
             <tr><td>Matches employee gifts</td><td className="num">+5</td></tr>
@@ -115,8 +120,7 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
 
         <h3>Confidence</h3>
         <p>
-          How much of the above rests on evidence. A company with little on file is marked provisional, so a thin
-          profile never looks as settled as a researched one.
+          How much of the prospect assessment rests on evidence. Ranked prospects with Low confidence are marked provisional. The confidence weight is included in the weighted score.
         </p>
         <table className="data rules">
           <tbody>
@@ -147,7 +151,7 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
           </tbody>
         </table>
         <p className="footnote">Headquarters can also be suggested automatically from Wikidata, a free public database. The suggestion counts only after a researcher confirms it in Research notes, the same rule that applies to every LA location.</p>
-        <p className="footnote">Documented gala history can supply the 25-point source-identification and 20-point itemized-record components in place of a foundation filing. Recent sponsorship can supply the 10-point recency component. These alternatives are not added twice.</p>
+        <p className="footnote">Renewal profiles retain confidence and the original sponsorship evidence for reference. Past gift amounts and dates appear in Renewals, separate from the prospect score.</p>
       </section>
 
       <section>
@@ -155,8 +159,7 @@ export default function MethodContent({config: DEFAULT_CONFIG, shared}: {config:
         <p>
           A factor with no evidence is held at a neutral baseline (mission {DEFAULT_CONFIG.baseline.mission_alignment},
           peers {DEFAULT_CONFIG.baseline.peer_signal}, capacity {DEFAULT_CONFIG.baseline.capacity_fit}, accessibility{" "}
-          {DEFAULT_CONFIG.baseline.accessibility}) instead of zero. An unresearched company lands in Tier C with a
-          provisional mark, which reads as &ldquo;look into this&rdquo; and not as &ldquo;poor fit&rdquo;.
+          {DEFAULT_CONFIG.baseline.accessibility}) when at least one other fit factor has evidence. A company without any recorded fit evidence remains Not yet scored.
         </p>
       </section>
 

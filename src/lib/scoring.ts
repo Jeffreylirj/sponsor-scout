@@ -83,12 +83,7 @@ function missionAlignment(inputs: ScoreInputs): FactorScore {
     });
   }
 
-  const history = sponsorshipHistory(company, inputs.asOfYear);
-  const recent = recentSponsorships(company, inputs.asOfYear);
-  if (history.length > 0) {
-    evidence.push({ text: `Documented Thirst Project gala sponsorship in ${history[0].year}${recent.length ? " (within the last three calendar years)" : " (historical; current interest is unconfirmed)"}.`,
-      points: recent.length ? 20 : 10, sourceUrl: history[0].sourceUrl });
-  } else if (stats && stats.thirstProjectGrants > 0) {
+  if (stats && stats.thirstProjectGrants > 0) {
     evidence.push({
       text: `Foundation has already funded Thirst Project (${stats.thirstProjectGrants} grant${
         stats.thirstProjectGrants === 1 ? "" : "s"
@@ -153,7 +148,7 @@ function missionAlignment(inputs: ScoreInputs): FactorScore {
     evidence.push({ text: "Industry has a direct business tie to water.", points: tie });
   }
 
-  const hasData = research.waterFocus !== "unknown" || research.focusAreas.length > 0 || stats !== null || history.length > 0 ||
+  const hasData = research.waterFocus !== "unknown" || research.focusAreas.length > 0 || stats !== null ||
     fit.csr !== "unknown" || fit.credentials.length > 0;
   if (hasData && research.waterFocus === "unknown") {
     // Foundation grants are only one channel. Until someone reads the company's own
@@ -238,12 +233,7 @@ function capacityFit(inputs: ScoreInputs): FactorScore {
   let score: number;
   let hasData = true;
 
-  const recent = recentSponsorships(company, inputs.asOfYear);
-  if (recent.length > 0) {
-    const largest = recent.reduce((best, s) => s.amountUsd > best.amountUsd ? s : best);
-    score = largest.amountUsd >= 25_000 ? 85 : largest.amountUsd >= 10_000 ? 70 : largest.amountUsd >= 5_000 ? 55 : 40;
-    evidence.push({ text: `Largest documented Thirst Project gala sponsorship in the last three calendar years: ${formatUsd(largest.amountUsd)} (${largest.year}). This is an observed past sponsorship, not an annual giving budget or a promised future amount.`, points: score, sourceUrl: largest.sourceUrl });
-  } else if (filing && filing.totalGiving !== null) {
+  if (filing && filing.totalGiving !== null) {
     const band = givingBandScore(filing.totalGiving);
     if (stats && stats.count > 0) {
       const inRange = stats.buckets[2] + stats.buckets[3];
@@ -292,7 +282,7 @@ function capacityFit(inputs: ScoreInputs): FactorScore {
     });
   }
   const programs = fitSignals(company.research).programs;
-  if (programs.length > 0 && recent.length === 0 && !(filing && filing.totalGiving !== null)) {
+  if (programs.length > 0 && !(filing && filing.totalGiving !== null)) {
     const points = Math.min(15, programs.length * 5);
     evidence.push({
       text: `Runs ${programs.length} giving program${programs.length === 1 ? "" : "s"} (${programs.join(", ")}), so there is budget set aside for causes.`,
@@ -348,12 +338,8 @@ function accessibility(inputs: ScoreInputs): FactorScore {
       sourceUrl: source,
     });
   }
-  const history = sponsorshipHistory(company, inputs.asOfYear);
   if (research.warmIntro) {
     evidence.push({ text: "Thirst Project has a warm introduction available.", points: 30 });
-  } else if (history.length > 0) {
-    evidence.push({ text: `Prior gala sponsor (${history[0].year}). Ask the relationship owner about renewal; an active contact or warm introduction has not been assumed.`,
-      points: recentSponsorships(company, inputs.asOfYear).length ? 20 : 10, sourceUrl: history[0].sourceUrl });
   }
   const accessPrograms = fitSignals(research).programs;
   if (accessPrograms.includes("Event sponsorships")) {
@@ -371,7 +357,6 @@ function accessibility(inputs: ScoreInputs): FactorScore {
   const hasAccessData =
     research.applicationProcess !== "unknown" ||
     research.warmIntro ||
-    history.length > 0 ||
     accessPrograms.length > 0 ||
     (filing !== null && (filing.preselectedOnly !== null || filing.officers.length > 0));
   const rawOther = sum(evidence) - local.points;
@@ -484,15 +469,31 @@ export function scoreCompany(inputs: ScoreInputs): ScoreResult {
     accessibility: accessibility(inputs),
     confidence: confidence(inputs),
   };
+  const check = fitSignals(inputs.company.research).ethics;
+  const confidenceLabel = confidenceLabelFor(factors.confidence.score, inputs.config);
+  const { company } = inputs;
+  const renewal = inputs.alreadyPartner || company.relationshipStatus === "current_partner" ||
+    company.relationshipStatus === "historical_sponsor" || sponsorshipHistory(company, inputs.asOfYear).length > 0;
+  const hasFitEvidence = FACTOR_ORDER.some((key) => key !== "confidence" && factors[key].hasData);
+  if (renewal || !hasFitEvidence) {
+    return {
+      category: renewal ? "renewal" : "unscored",
+      overall: null,
+      tier: null,
+      confidenceLabel,
+      provisional: false,
+      factors,
+      ethics: { check, uncapped: null, capped: false },
+    };
+  }
   const { weights } = inputs.config;
   const totalWeight = FACTOR_ORDER.reduce((t, k) => t + Math.max(0, weights[k]), 0);
   const weighted = FACTOR_ORDER.reduce((t, k) => t + Math.max(0, weights[k]) * factors[k].score, 0);
   const uncapped = totalWeight > 0 ? Math.round(weighted / totalWeight) : 0;
-  const check = fitSignals(inputs.company.research).ethics;
   const ceiling = ethicsCeiling(check, inputs.config);
   const overall = Math.min(uncapped, ceiling);
-  const confidenceLabel = confidenceLabelFor(factors.confidence.score, inputs.config);
   return {
+    category: "ranked",
     overall,
     tier: tierFor(overall, inputs.config),
     confidenceLabel,

@@ -13,7 +13,7 @@ The workspace uses these exact tab names and headers from `src/lib/sheet-schema.
 - Sponsorships: source-row-level Thirst Project gala history, separate from foundation grants.
 - Peers: support for other water nonprofits.
 - Weights: editable weights, cutoffs and neutral baselines.
-- Scores and Tier Summary: dated, app-generated snapshots.
+- Scores and Tier Summary: dated, app-generated snapshots. The tier column includes A–D, Renewals and Not yet scored. Only ranked prospects receive an overall or fit-factor score.
 - Outreach Tracker and Search Log: shared workflow records.
 - Filings: filing JSON split into 25,000-character chunks to stay below Sheets cell limits.
 - Source History and Import Review: original source records and import decisions. These private tabs are never returned by the storage read endpoint.
@@ -54,6 +54,12 @@ New-company lookups are logged. Saving a lookup adds its company and filing to t
 Profiles gained seven columns for companies without a foundation: `csrReport`, `givingPrograms`, `nonprofitPartners`, `ethicsCredentials`, `ethicsCheck`, `ethicsNotes` and `ethicsSourceUrl`. Lists are stored separated by semicolons.
 
 Workbooks built before this change do not have these headers. Until the Apps Script is updated, research saves still go through for every other field, and the save banner says the sponsor-fit fields were not stored. To fix it, deploy the current `docs/apps-script/Code.gs` as a new version of the existing web app deployment. It appends any missing sponsor-fit header to Profiles on the next save. You can also add the seven headers to the end of row 1 by hand.
+
+## Company lists
+
+Ranked prospects have at least one documented fit factor (mission, peer support, giving capacity or accessibility) and retain the existing weights and confidence labels. Companies without direct fit evidence are shown in Not yet scored. A foundation-search outcome, name, domain or industry alone is insufficient to enter the ranked list.
+
+Companies with valid Thirst gala sponsorship records or marked as historical/current partners belong in Renewals. They retain the full sponsorship history and research, with gift totals and the latest recorded outreach contact and status. The team should confirm the relationship owner before outreach. Renewals have no prospect score or A–D tier.
 
 ## LA accessibility
 

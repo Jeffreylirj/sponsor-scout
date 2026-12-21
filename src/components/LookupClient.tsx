@@ -7,13 +7,14 @@ import { formatEin } from "@/lib/format";
 import { sameCompany, slugify } from "@/lib/names";
 import { logToSheet, useStore } from "@/lib/store";
 import type { Company, Filing, FoundationCandidate, Industry, PeerRow, ScoringConfig } from "@/lib/types";
-import { EMPTY_RESEARCH, INDUSTRY_LABELS } from "@/lib/types";
+import { EMPTY_RESEARCH, INDUSTRY_LABELS, SCORE_CATEGORY_LABELS } from "@/lib/types";
 import ProfileView from "./ProfileView";
 import { External, Notice } from "./ui";
 import { score, useConfig } from "./useScore";
 
 interface Props {
   known: Company[];
+  knownPartnerSlugs?: string[];
   peersTable: PeerRow[];
   defaultConfig: ScoringConfig;
   hunterEnabled: boolean;
@@ -21,15 +22,19 @@ interface Props {
 
 type Search =
   | { state: "idle" }
-  | { state: "loading" }
-  | { state: "ready"; candidates: FoundationCandidate[]; alreadyPartner: boolean }
-  | { state: "error"; message: string };
+  | { state: "loading"; query: string }
+  | { state: "ready"; query: string; candidates: FoundationCandidate[]; alreadyPartner: boolean }
+  | { state: "error"; query: string; message: string };
 
-type Loaded = { state: "idle" } | { state: "loading" } | { state: "ready"; filing: Filing | null } | { state: "error"; message: string };
+type Loaded =
+  | { state: "idle" }
+  | { state: "loading"; key: string }
+  | { state: "ready"; key: string; filing: Filing | null }
+  | { state: "error"; key: string; message: string };
 
 const INDUSTRIES = Object.keys(INDUSTRY_LABELS) as Industry[];
 
-export default function LookupClient({ known, peersTable, defaultConfig, hunterEnabled }: Props) {
+export default function LookupClient({ known, knownPartnerSlugs = [], peersTable, defaultConfig, hunterEnabled }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
@@ -39,17 +44,22 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
   const domain = params.get("domain") ?? "";
 
   const [name, setName] = useState(q);
-  const [search, setSearch] = useState<Search>({ state: "idle" });
+  const [searchResult, setSearch] = useState<Search>({ state: "idle" });
   const [choice, setChoice] = useState("");
   const [pickedIndustry, setPickedIndustry] = useState<Industry>(industry);
   const [pickedDomain, setPickedDomain] = useState(domain);
-  const [loaded, setLoaded] = useState<Loaded>({ state: "idle" });
-  const [partner, setPartner] = useState(false);
+  const [loadedResult, setLoaded] = useState<Loaded>({ state: "idle" });
+  // Keep displayed and logged classifications tied to the current lookup, even as requests complete out of order.
+  const search: Search = searchResult.state !== "idle" && searchResult.query === q ? searchResult : { state: "idle" };
+  const loadKey = JSON.stringify([q, ein]);
+  const loaded: Loaded = loadedResult.state !== "idle" && loadedResult.key === loadKey ? loadedResult : { state: "idle" };
   const config = useConfig(defaultConfig);
   const [, setSearches] = useStore("searches");
   const logged = useRef("");
 
   const existing = known.find((k) => sameCompany(k.name, q) || k.aliases?.some((alias) => sameCompany(alias, q)));
+  const alreadyPartner = existing?.relationshipStatus === "current_partner" || Boolean(existing && knownPartnerSlugs.includes(existing.slug)) ||
+    (search.state === "ready" && search.alreadyPartner);
   const confirming = Boolean(q) && !ein;
   const showingProfile = Boolean(q) && Boolean(ein);
 
@@ -62,20 +72,19 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
       return;
     }
     let cancelled = false;
-    setSearch({ state: "loading" });
+    setSearch({ state: "loading", query: q });
     fetch(`/api/foundations?q=${encodeURIComponent(q)}`)
       .then(async (response) => {
         const body = await response.json();
         if (cancelled) return;
         if (!response.ok) {
-          setSearch({ state: "error", message: body.error ?? "Search failed." });
+          setSearch({ state: "error", query: q, message: body.error ?? "Search failed." });
           return;
         }
-        setSearch({ state: "ready", candidates: body.candidates, alreadyPartner: body.alreadyPartner });
-        setPartner(Boolean(body.alreadyPartner));
+        setSearch({ state: "ready", query: q, candidates: body.candidates, alreadyPartner: Boolean(body.alreadyPartner) });
         setChoice((current) => current || (body.candidates[0]?.match >= 90 ? body.candidates[0].ein : ""));
       })
-      .catch(() => !cancelled && setSearch({ state: "error", message: "Search failed. Check your connection." }));
+      .catch(() => !cancelled && setSearch({ state: "error", query: q, message: "Search failed. Check your connection." }));
     return () => {
       cancelled = true;
     };
@@ -88,22 +97,22 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
       return;
     }
     if (ein === "none") {
-      setLoaded({ state: "ready", filing: null });
+      setLoaded({ state: "ready", key: loadKey, filing: null });
       return;
     }
     let cancelled = false;
-    setLoaded({ state: "loading" });
+    setLoaded({ state: "loading", key: loadKey });
     fetch(`/api/filing/${ein}?company=${encodeURIComponent(q)}`)
       .then(async (response) => {
         const body = await response.json();
         if (cancelled) return;
-        setLoaded(response.ok ? { state: "ready", filing: body.filing } : { state: "error", message: body.error ?? "Could not load the filing." });
+        setLoaded(response.ok ? { state: "ready", key: loadKey, filing: body.filing } : { state: "error", key: loadKey, message: body.error ?? "Could not load the filing." });
       })
-      .catch(() => !cancelled && setLoaded({ state: "error", message: "Could not load the filing. Check your connection." }));
+      .catch(() => !cancelled && setLoaded({ state: "error", key: loadKey, message: "Could not load the filing. Check your connection." }));
     return () => {
       cancelled = true;
     };
-  }, [showingProfile, ein, q]);
+  }, [showingProfile, ein, q, loadKey]);
 
   const company = useMemo<Company | null>(() => {
     if (!showingProfile || loaded.state !== "ready") return null;
@@ -118,27 +127,28 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
         ? { status: "matched", ein: loaded.filing.ein, name: loaded.filing.name }
         : { status: "none_found", ein: null, name: null },
       research: existing?.research ?? { ...EMPTY_RESEARCH },
+      relationshipStatus: alreadyPartner ? "current_partner" : existing?.relationshipStatus ?? "prospect",
     };
-  }, [showingProfile, loaded, q, industry, industryParam, domain, existing]);
+  }, [showingProfile, loaded, q, industry, industryParam, domain, existing, alreadyPartner]);
 
   // Record each completed lookup once.
   useEffect(() => {
-    if (!company || loaded.state !== "ready") return;
+    if (!company || loaded.state !== "ready" || (search.state !== "ready" && search.state !== "error")) return;
     const key = `${company.slug}|${ein}`;
     if (logged.current === key) return;
     logged.current = key;
-    const { result } = score(company, loaded.filing, peersTable, config);
+    const { result } = score(company, loaded.filing, peersTable, config, alreadyPartner);
     const entry = {
       date: new Date().toISOString(),
       query: q,
       result: loaded.filing ? `${loaded.filing.name} (${formatEin(loaded.filing.ein)})` : "No foundation",
       score: result.overall,
-      tier: result.tier,
+      tier: result.tier ?? SCORE_CATEGORY_LABELS[result.category],
       confidence: result.confidenceLabel,
     };
     setSearches((current) => [entry, ...current].slice(0, 500));
     logToSheet("Search Log", entry);
-  }, [company, loaded, ein, q, peersTable, config, setSearches]);
+  }, [company, loaded, ein, q, peersTable, config, setSearches, search.state, alreadyPartner]);
 
   function go(next: Record<string, string>) {
     const query = new URLSearchParams(next);
@@ -171,8 +181,8 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
         </div>
       );
     }
-    if (!company || loaded.state !== "ready") {
-      return <p className="loading">Reading the latest IRS filing. Large foundations take a few seconds.</p>;
+    if (!company || loaded.state !== "ready" || (search.state !== "ready" && search.state !== "error")) {
+      return <p className="loading">Checking company records and sponsorship relationships.</p>;
     }
     return (
       <ProfileView
@@ -180,7 +190,7 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
         filing={loaded.filing}
         peersTable={peersTable}
         defaultConfig={defaultConfig}
-        alreadyPartner={partner}
+        alreadyPartner={alreadyPartner}
         hunterEnabled={hunterEnabled}
         mode="lookup"
       />
@@ -192,8 +202,7 @@ export default function LookupClient({ known, peersTable, defaultConfig, hunterE
       <div className="page-head">
         <h1>Look up a company</h1>
         <p className="lede">
-          Enter a company and confirm which foundation is theirs. Giving history, officers and a score follow from
-          its latest IRS filing.
+          Enter a company and confirm which foundation is theirs. Review its giving history, officers and prospect or renewal status.
         </p>
       </div>
       <div className="narrow">

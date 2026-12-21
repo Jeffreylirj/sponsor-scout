@@ -611,6 +611,41 @@ select.input-small {
   color: inherit;
 }
 
+/* Company lists */
+
+.category-tabs {
+  gap: 8px 24px;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 18px;
+}
+
+.category-tabs button {
+  font-size: 16px;
+  padding: 9px 0;
+}
+
+.category-count {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+}
+
+.category-description {
+  color: var(--ink-2);
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.renewal-warning {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.renewals td {
+  vertical-align: top;
+}
+
 /* Tables */
 
 .table-wrap {
@@ -1024,6 +1059,15 @@ table.rules .num {
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+
+.scorecard-status {
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 8px;
 }
 
 .scorecard-tier {

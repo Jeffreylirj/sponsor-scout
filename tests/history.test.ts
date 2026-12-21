@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { importHistory } from "@/lib/import-history";
 import { scoreCompany } from "@/lib/scoring";
 import { sponsorshipHistory } from "@/lib/sponsorships";
+import { scoreRows } from "@/lib/sheets";
 import { EMPTY_RESEARCH, type Company, type ScoringConfig, type Sponsorship } from "@/lib/types";
 import config from "@data/weights.json";
 
@@ -34,25 +35,46 @@ describe("historical sponsorship import", () => {
     expect(importHistory([{row: 1, name: "2026", amount: null}, {row: 2, name: "Acme", amount: NaN}], source, 2026).sponsorships).toHaveLength(0);
   });
 });
-describe("sponsorship evidence in ranking", () => {
-  it("uses a recent actual sponsorship amount without treating it as annual giving", () => {
-    const result = score(company);
-    expect(result.factors.capacity_fit.score).toBe(70);
-    expect(result.factors.capacity_fit.evidence[0].text).toContain("not an annual giving budget");
-    expect(result.factors.peer_signal.score).toBe(config.baseline.peer_signal);
+describe("renewal classification", () => {
+  it.each([2019, 2025, 2026])("keeps a past gala sponsor from %i in Renewals without a score or tier", (year) => {
+    const result = score({ ...company, sponsorships: [{ ...gift, year }] });
+    expect(result.category).toBe("renewal");
+    expect(result.overall).toBeNull();
+    expect(result.tier).toBeNull();
+    expect(result.provisional).toBe(false);
+    expect(result.factors.capacity_fit.hasData).toBe(false);
+    expect(result.factors.accessibility.hasData).toBe(false);
   });
-  it("does not sum several years to inflate capacity", () => {
-    expect(score({ ...company, sponsorships: [gift, { ...gift, id: "old", year: 2025 }] }).factors.capacity_fit.score).toBe(70);
+
+  it("preserves the original gift years, amounts and sources in history, including large gifts", () => {
+    const history = sponsorshipHistory({ ...company, sponsorships: [{ ...gift, year: 2019, amountUsd: 25000 }, { ...gift, id: "new", year: 2025 }] }, 2026);
+    expect(history.map((row) => [row.year, row.amountUsd, row.sourceUrl])).toEqual([[2025, 10000, source], [2019, 25000, source]]);
   });
-  it("uses the largest recent gift and stops at the three-calendar-year boundary", () => {
-    expect(score({ ...company, sponsorships: [{ ...gift, year: 2024, amountUsd: 25000 }] }).factors.capacity_fit.score).toBe(85);
-    expect(score({ ...company, sponsorships: [{ ...gift, year: 2023, amountUsd: 25000 }] }).factors.capacity_fit.hasData).toBe(false);
+
+  it("classifies explicit past and current relationships, even without a gala record", () => {
+    for (const relationshipStatus of ["historical_sponsor", "current_partner"] as const) {
+      const result = score({ ...company, sponsorships: [], relationshipStatus });
+      expect(result.category).toBe("renewal");
+      expect(result.overall).toBeNull();
+    }
   });
-  it("keeps historical relationship evidence without assuming a warm introduction", () => {
-    const evidence = score(company).factors.accessibility.evidence;
-    expect(evidence.some((e) => e.text.includes("active contact or warm introduction has not been assumed"))).toBe(true);
-  });
-  it("filters duplicates and malformed or future evidence", () => {
+
+  it("keeps future or invalid history out of Renewals and deduplicates valid evidence", () => {
     expect(sponsorshipHistory({ ...company, sponsorships: [gift, gift, {...gift, id: "future", year: 2027}, {...gift, id: "negative", amountUsd: -1}] }, 2026)).toHaveLength(1);
+    expect(score({ ...company, sponsorships: [{ ...gift, year: 2027 }] }).category).toBe("unscored");
+  });
+
+  it("reports no fit scores for renewals or unscored companies in the Sheet snapshots", () => {
+    const unscored = { ...company, slug: "unscored", name: "Unknown Co", sponsorships: [] };
+    const prospect = { ...unscored, slug: "prospect", name: "New Co", research: { ...EMPTY_RESEARCH, waterFocus: "yes" as const } };
+    const knownPartner = { ...unscored, slug: "partner", name: "Existing Co" };
+    const { rows, summary } = scoreRows({ companies: [company, unscored, prospect, knownPartner], peers: [], config: config as ScoringConfig, filings: {} }, 2026, (name) => name === knownPartner.name);
+    expect(rows[0]).toMatchObject({ tier: "Renewals", overall: null, mission_alignment: null, capacity_fit: null });
+    expect(rows[1]).toMatchObject({ tier: "Not yet scored", overall: null, peer_signal: null, accessibility: null });
+    expect(rows[2].overall).toEqual(expect.any(Number));
+    expect(rows[3]).toMatchObject({ tier: "Renewals", overall: null });
+    expect(summary.find((row) => row.tier === "Renewals")?.companies).toBe(2);
+    expect(summary.find((row) => row.tier === "Not yet scored")?.companies).toBe(1);
+    expect(summary.filter((row) => ["A", "B", "C", "D"].includes(String(row.tier))).reduce((total, row) => total + row.companies, 0)).toBe(1);
   });
 });

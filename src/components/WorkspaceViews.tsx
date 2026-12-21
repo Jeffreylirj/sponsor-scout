@@ -34,7 +34,7 @@ export default function WorkspaceViews({ data, children }: { data: WorkspaceCata
           <div className="stat"><dt>water-related grants found</dt><dd>{filings.reduce((n, f) => n + (f.stats?.waterCount ?? 0), 0)}</dd></div>
         </dl>} />
     </div>
-    <div hidden={path !== "/lookup"} data-workspace-page="lookup"><LookupClient known={data.companies} peersTable={data.peers} defaultConfig={data.config} hunterEnabled={data.hunterEnabled} /></div>
+    <div hidden={path !== "/lookup"} data-workspace-page="lookup"><LookupClient known={data.companies} knownPartnerSlugs={data.partnerSlugs} peersTable={data.peers} defaultConfig={data.config} hunterEnabled={data.hunterEnabled} /></div>
     <div hidden={path !== "/tracker"} data-workspace-page="tracker"><div className="page-head"><h1>Tracker</h1><p className="lede">Outreach, company lookups and research notes. Changes are shared across the workspace.</p></div><TrackerClient sheetConnected /></div>
     <div hidden={path !== "/method"} data-workspace-page="method"><MethodContent config={data.config} shared /></div>
     <div hidden={path !== "/templates"} data-workspace-page="templates"><TemplatesManager companies={data.companies} peers={data.peers} summaries={data.summaries} /></div>

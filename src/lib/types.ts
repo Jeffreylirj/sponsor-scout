@@ -277,21 +277,31 @@ export interface FactorScore {
 export type Tier = "A" | "B" | "C" | "D";
 export type ConfidenceLabel = "High" | "Medium" | "Low";
 
-export interface ScoreResult {
-  overall: number;
-  tier: Tier;
+export const SCORE_CATEGORIES = ["ranked", "renewal", "unscored"] as const;
+export type ScoreCategory = (typeof SCORE_CATEGORIES)[number];
+export const SCORE_CATEGORY_LABELS: Record<ScoreCategory, string> = {
+  ranked: "Ranked prospects",
+  renewal: "Renewals",
+  unscored: "Not yet scored",
+};
+
+interface ScoreDetails {
   confidenceLabel: ConfidenceLabel;
-  /** True when confidence is Low. The score should be read as a placeholder. */
+  /** A scored prospect with Low confidence. Unscored companies are separate. */
   provisional: boolean;
   factors: Record<FactorKey, FactorScore>;
-  /** Result of the ethics screen. A flagged company has its overall score capped. */
   ethics: {
     check: EthicsCheck;
-    /** The weighted score before any ethics cap. */
-    uncapped: number;
+    /** Weighted score before the ethics cap, if a prospect is ranked. */
+    uncapped: number | null;
     capped: boolean;
   };
 }
+
+export type ScoreResult = ScoreDetails & (
+  | { category: "ranked"; overall: number; tier: Tier }
+  | { category: "renewal" | "unscored"; overall: null; tier: null }
+);
 
 export interface ScoreInputs {
   company: Company;
@@ -302,6 +312,8 @@ export interface ScoreInputs {
   industryPeerCompanies: number;
   config: ScoringConfig;
   asOfYear: number;
+  /** Current partners identified outside the company record also belong in Renewals. */
+  alreadyPartner?: boolean;
 }
 
 export interface FoundationCandidate {

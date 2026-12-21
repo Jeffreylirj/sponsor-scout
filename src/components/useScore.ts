@@ -28,6 +28,7 @@ export function score(
   filing: FilingSummary | null,
   peersTable: PeerRow[],
   config: ScoringConfig,
+  alreadyPartner = false,
 ): { result: ScoreResult; peers: PeerRow[]; industryPeers: number } {
   const peers = peersForCompany(company, peersTable, filing);
   const industryPeers = industryPeerCompanies(company, peersTable);
@@ -38,6 +39,7 @@ export function score(
     industryPeerCompanies: industryPeers,
     config,
     asOfYear: AS_OF_YEAR,
+    alreadyPartner,
   });
   return { result, peers, industryPeers };
 }

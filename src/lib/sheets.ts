@@ -3,7 +3,7 @@ import { decodeDataset } from "./sheet-data";
 import { peersForCompany, industryPeerCompanies } from "./peers";
 import { scoreCompany } from "./scoring";
 import type { SheetTables, SheetRow } from "./sheet-schema";
-import type { ScoringConfig } from "./types";
+import { SCORE_CATEGORY_LABELS, type ScoringConfig } from "./types";
 
 export function sheetConfigured() { return Boolean(process.env.SHEET_WEBHOOK_URL); }
 
@@ -24,17 +24,18 @@ export async function readSheet(defaults: ScoringConfig) {
   return { ...decodeDataset(tables, defaults), tables };
 }
 
-export function scoreRows(dataset: ReturnType<typeof decodeDataset>, asOfYear: number) {
+export function scoreRows(dataset: ReturnType<typeof decodeDataset>, asOfYear: number, isExistingPartner: (name: string) => boolean = () => false) {
   const scoredAt = new Date().toISOString();
-  const inputHash = createHash("sha256").update(JSON.stringify({ ...dataset, asOfYear })).digest("hex");
+  const partnerSlugs = new Set(dataset.companies.filter((company) => isExistingPartner(company.name)).map((company) => company.slug));
+  const inputHash = createHash("sha256").update(JSON.stringify({ ...dataset, asOfYear, partnerSlugs: [...partnerSlugs], scoringPolicy: "prospect-categories-v1" })).digest("hex");
   const rows: SheetRow[] = dataset.companies.map((company) => {
     const filing = company.foundation.ein ? dataset.filings[company.foundation.ein] ?? null : null;
     const result = scoreCompany({ company, filing, peers: peersForCompany(company, dataset.peers, filing),
-      industryPeerCompanies: industryPeerCompanies(company, dataset.peers), config: dataset.config, asOfYear });
-    return { slug: company.slug, company: company.name, overall: result.overall, tier: result.tier,
-      ...Object.fromEntries(Object.entries(result.factors).map(([key, factor]) => [key, factor.score])),
+      industryPeerCompanies: industryPeerCompanies(company, dataset.peers), config: dataset.config, asOfYear, alreadyPartner: partnerSlugs.has(company.slug) });
+    return { slug: company.slug, company: company.name, overall: result.overall, tier: result.tier ?? SCORE_CATEGORY_LABELS[result.category],
+      ...Object.fromEntries(Object.entries(result.factors).map(([key, factor]) => [key, result.category === "ranked" || key === "confidence" ? factor.score : null])),
       confidenceLabel: result.confidenceLabel, provisional: result.provisional, scoredAt, inputHash };
   });
-  return { rows, summary: ["A", "B", "C", "D"].map((tier) => ({ tier, companies: rows.filter((r) => r.tier === tier).length,
+  return { rows, summary: ["A", "B", "C", "D", SCORE_CATEGORY_LABELS.renewal, SCORE_CATEGORY_LABELS.unscored].map((tier) => ({ tier, companies: rows.filter((r) => r.tier === tier).length,
     provisional: rows.filter((r) => r.tier === tier && r.provisional).length, scoredAt })), inputHash };
 }

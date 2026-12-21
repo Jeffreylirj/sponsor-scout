@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import LookupClient from "@/components/LookupClient";
-import { getAppData, hunterEnabled } from "@/lib/data";
+import { getAppData, hunterEnabled, isExistingPartner } from "@/lib/data";
 import { sheetConfigured } from "@/lib/sheets";
 
 export const metadata: Metadata = { title: "Look up a company" };
@@ -14,6 +14,7 @@ export default async function LookupPage() {
     <Suspense fallback={<p className="loading">Loading.</p>}>
       <LookupClient
         known={data.companies}
+        knownPartnerSlugs={data.companies.filter((company) => isExistingPartner(company.name)).map((company) => company.slug)}
         peersTable={data.peers}
         defaultConfig={data.config}
         hunterEnabled={hunterEnabled()}
