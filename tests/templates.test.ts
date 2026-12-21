@@ -35,6 +35,21 @@ describe("personal email templates", () => {
     expect(TEMPLATES[0].subject).toBe(original);
     expect(library.find((t) => t.id === custom.id)?.label).toBe(custom.label);
   });
+  it("uses the sender name in introductions and the full signature in sign-offs", () => {
+    for (const id of ["small_business", "entertainment"]) {
+      const template = TEMPLATES.find((entry) => entry.id === id)!;
+      const message = fillTemplate(template.body, {
+        first: "Alex",
+        company: "Acme",
+        sender: "Jeffrey Li\nThirst Project",
+      });
+      expect(message).toContain("My name is Jeffrey Li,");
+      expect(message).toContain("financial contribution");
+      expect(message).toContain("connection to the appropriate person");
+      expect(message).toContain("Best,\nJeffrey Li\nThirst Project");
+      expect(message).not.toContain("{{");
+    }
+  });
   it("fills known placeholders without altering bracketed research notes", () => {
     expect(
       fillTemplate(

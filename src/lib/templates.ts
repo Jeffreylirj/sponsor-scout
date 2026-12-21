@@ -78,15 +78,19 @@ Thank you,
     subject: "Entertainment partnership opportunity with Thirst Project",
     body: `Hi {{first}},
 
-I’m reaching out on behalf of Thirst Project, a nonprofit mobilizing young people to expand access to safe, clean drinking water around the world.
+My name is {{sender_name}}, and I’m reaching out on behalf of Thirst Project (https://www.thirstproject.org/) to explore a potential partnership with {{company}}.
 
-{{hook}}
+Thirst Project is a nonprofit working to end the global water crisis by helping communities gain access to safe, clean drinking water through youth-led fundraising and sustainable water projects.
 
-We would love to explore a partnership with {{company}} that connects your audience with the clean-water cause, such as a financial contribution, event sponsorship, or an awareness campaign. We can discuss appropriate recognition and engagement opportunities based on your goals.
+Entertainment companies like {{company}} have the ability to engage audiences and raise awareness of important causes. We would love to explore how your platform and creative community could help bring attention to the global water crisis and support our mission.
 
-Would you be open to a brief call, or could you point me toward your community impact or brand partnerships team? More information is available at https://www.thirstproject.org/.
+Would you be open to supporting Thirst Project through a financial contribution, event sponsorship, or awareness campaign? We’d be happy to discuss recognition opportunities, such as event acknowledgment, logo placement, or social media promotion, depending on the partnership.
 
-Thank you,
+If you’re interested, we’d love to schedule a brief conversation. If someone else handles community impact or charitable partnerships, I’d greatly appreciate a connection to the appropriate person.
+
+Thank you for your time and consideration!
+
+Best,
 {{sender}}`,
   },
   {
@@ -96,15 +100,19 @@ Thank you,
     subject: "Community partnership with Thirst Project",
     body: `Hi {{first}},
 
-I’m reaching out on behalf of Thirst Project, a nonprofit helping communities gain access to safe, clean drinking water through youth-led fundraising and water projects.
+My name is {{sender_name}}, and I’m reaching out on behalf of Thirst Project (https://www.thirstproject.org/) to explore a potential partnership with {{company}}.
 
-{{hook}}
+Thirst Project is a nonprofit working to end the global water crisis by helping communities gain access to safe, clean drinking water through youth-led fundraising and sustainable water projects.
 
-We would love to explore a way for {{company}} to participate that works for your business. A modest financial contribution, a checkout round-up, or a community fundraising event could help support clean-water initiatives while engaging your customers and team.
+As a Los Angeles–based nonprofit, we would love to partner with local businesses like {{company}} to bring our community together around a meaningful global cause.
 
-Would you be open to discussing what might be feasible? We’d be happy to share more about our work and any recognition opportunities. You can learn more at https://www.thirstproject.org/.
+Would you be open to supporting Thirst Project through a financial contribution, checkout round-up, or community fundraising event? We’d be happy to discuss recognition opportunities and explore a partnership that aligns with your business.
 
-Thank you,
+If you’re interested, we’d love to schedule a brief conversation. If someone else handles partnerships or charitable contributions, I’d greatly appreciate a connection to the appropriate person.
+
+Thank you for your time and consideration!
+
+Best,
 {{sender}}`,
   },
   {
@@ -131,7 +139,7 @@ export function templateFor(industry: Industry, templates: OutreachTemplate[] = 
   return templates.find((t) => t.industries.includes(industry)) ?? templates.find((t) => t.id === "general") ?? templates.find((t) => !t.industries.length) ?? templates[0] ?? TEMPLATES[TEMPLATES.length - 1];
 }
 
-export const TEMPLATE_TOKENS = ["first", "company", "hook", "sender"] as const;
+export const TEMPLATE_TOKENS = ["first", "company", "hook", "sender_name", "sender"] as const;
 export const MAX_PERSONAL_TEMPLATES = 100;
 export function validateTemplate(value: unknown): OutreachTemplate {
   if (!value || typeof value !== "object") throw new Error("Invalid template.");
@@ -143,7 +151,7 @@ export function validateTemplate(value: unknown): OutreachTemplate {
   if (!Array.isArray(row.industries) || !row.industries.every((industry) => typeof industry === "string" && Object.hasOwn(INDUSTRY_LABELS, industry))) throw new Error("Choose valid industries.");
   const text = row.subject + "\n" + row.body;
   for (const match of text.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
-    if (!(TEMPLATE_TOKENS as readonly string[]).includes(match[1])) throw new Error(`Unknown placeholder {{${match[1]}}}. Use {{first}}, {{company}}, {{hook}} or {{sender}}.`);
+    if (!(TEMPLATE_TOKENS as readonly string[]).includes(match[1])) throw new Error(`Unknown placeholder {{${match[1]}}}. Use {{first}}, {{company}}, {{hook}}, {{sender_name}} or {{sender}}.`);
   }
   if (text.replace(/\{\{[\s\S]*?\}\}/g, "").includes("{{") || text.replace(/\{\{[\s\S]*?\}\}/g, "").includes("}}")) throw new Error("A placeholder has unmatched braces.");
   return { id: row.id, label: row.label.trim(), subject: row.subject.trim(), body: row.body,
@@ -197,5 +205,8 @@ export function hookLine(company: Company, filing: FilingSummary | null, peers: 
 }
 
 export function fillTemplate(text: string, values: Record<string, string>): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => values[key] ?? whole);
+  // The sender may include a multi-line signature. Introductions use its first line.
+  const senderName = values.sender_name ?? values.sender?.split(/\r?\n/, 1)[0].trim();
+  const templateValues: Record<string, string | undefined> = { ...values, sender_name: senderName };
+  return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => templateValues[key] ?? whole);
 }
